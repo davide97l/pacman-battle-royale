@@ -724,10 +724,10 @@ export class Renderer {
     c.fillText("MODE", lcx, by + 40);
     this.drawCircleBtn(c, "\u25C0", bx + 82, by + 78, 20);
     this.drawCircleBtn(c, "\u25B6", colL - 82, by + 78, 20);
-    c.font = FONT_BIG;
     c.fillStyle = "#5cff9d";
     c.shadowColor = "rgba(92,255,157,0.8)";
     c.shadowBlur = 14;
+    this.fontToFit(c, MOD_NAMES[g.mod], 264, 40, '"Arial Black","Arial",sans-serif');
     c.fillText(MOD_NAMES[g.mod], lcx, by + 90);
     c.shadowBlur = 0;
     c.font = FONT_SMALL;
@@ -960,6 +960,16 @@ export class Renderer {
     c.textBaseline = "middle";
     c.fillText(glyph, cx, cy + 1);
     c.restore();
+  }
+
+  // set the context font (weight 900) so text fits within maxWidth
+  fontToFit(c, text, maxWidth, size, family) {
+    let s = size;
+    c.font = `900 ${s}px ${family}`;
+    while (s > 20 && c.measureText(text).width > maxWidth) {
+      s -= 2;
+      c.font = `900 ${s}px ${family}`;
+    }
   }
 
   // full-screen help overlay: how to play + superpower effects
