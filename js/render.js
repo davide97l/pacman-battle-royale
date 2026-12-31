@@ -60,6 +60,31 @@ export class Renderer {
       for (let y = 0; y <= DIM_Y; y += 50) {
         c.beginPath(); c.moveTo(0, y); c.lineTo(DIM_X, y); c.stroke();
       }
+      // soft player-colored glows in the corners
+      const cornerGlows = [
+        [0, 0, "255,255,0"],
+        [DIM_X, 0, "0,255,0"],
+        [0, DIM_Y, "0,0,255"],
+        [DIM_X, DIM_Y, "0,255,255"],
+      ];
+      for (const [gx, gy, rgbcol] of cornerGlows) {
+        const rg = c.createRadialGradient(gx, gy, 60, gx, gy, 560);
+        rg.addColorStop(0, `rgba(${rgbcol},0.10)`);
+        rg.addColorStop(1, `rgba(${rgbcol},0)`);
+        c.fillStyle = rg;
+        c.fillRect(gx - 560, gy - 560, 1120, 1120);
+      }
+      // starfield
+      for (let i = 0; i < 110; i++) {
+        const sx = (i * 137.51 + 40) % DIM_X;
+        const sy = (i * 61.17 + 90) % DIM_Y;
+        const sr = 0.5 + ((i * 7) % 13) / 10;
+        const sa = 0.08 + ((i * 3) % 7) * 0.05;
+        c.fillStyle = `rgba(200,225,255,${sa})`;
+        c.beginPath();
+        c.arc(sx, sy, sr, 0, Math.PI * 2);
+        c.fill();
+      }
       // vignette
       const v = c.createRadialGradient(DIM_X / 2, DIM_Y / 2, 300, DIM_X / 2, DIM_Y / 2, 1200);
       v.addColorStop(0, "rgba(0,0,0,0)");
@@ -483,12 +508,27 @@ export class Renderer {
   drawMenu(c, g, mouse, time, infoOpen = false) {
     c.drawImage(this.bgLayer, 0, 0);
 
-    // title (fancy, letter-spaced, centered in the top band, clear of the cards)
+    // ---- floating pac-dots ambience ----
+    c.save();
+    for (let i = 0; i < 22; i++) {
+      const seed = i * 37.7;
+      const x0 = 150 + ((seed * 137.5) % 1620);
+      const y0 = (time * (0.006 + (i % 5) * 0.004) + seed * 9.1) % DIM_Y;
+      const sway = Math.sin(time / 900 + i) * 14;
+      const a = 0.07 + (i % 4) * 0.045;
+      c.fillStyle = `rgba(220,240,255,${a})`;
+      c.beginPath();
+      c.arc(x0 + sway, y0, 1.6 + (i % 3), 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+
+    // ---- title (letter-spaced, glowing, with pacman & ghost) ----
     c.save();
     const title = "PACMAN BATTLE ROYALE";
     const tfs = 52;
     const spacing = 6;
-    const ty = 48;
+    const ty = 46;
     c.font = `900 ${tfs}px "Arial Black","Arial",sans-serif`;
     c.textAlign = "left";
     c.textBaseline = "alphabetic";
@@ -496,29 +536,33 @@ export class Renderer {
     for (const ch of title) tw += c.measureText(ch).width + spacing;
     tw -= spacing;
     const tx0 = DIM_X / 2 - tw / 2;
+    // pacman chasing a ghost around the title
+    const bob = Math.sin(time / 520) * 4;
+    this.drawPacIcon(c, tx0 - 56, ty - 20 + bob, 17, time, 0);
+    this.drawGhostIcon(c, tx0 + tw + 56, ty - 18 - bob, 15, time);
     // decorative side lines with diamond tips
     c.strokeStyle = "rgba(53,230,156,0.6)";
     c.lineWidth = 2;
     c.shadowColor = "rgba(53,230,156,0.8)";
     c.shadowBlur = 8;
-    for (const [x1, x2] of [[470, tx0 - 28], [tx0 + tw + 28, 1450]]) {
+    for (const [x1, x2] of [[470, tx0 - 90], [tx0 + tw + 90, 1450]]) {
       c.beginPath();
-      c.moveTo(x1, ty - 24);
-      c.lineTo(x2, ty - 24);
+      c.moveTo(x1, ty - 22);
+      c.lineTo(x2, ty - 22);
       c.stroke();
       c.fillStyle = "#35e69c";
       c.beginPath();
-      c.moveTo(x1, ty - 24 - 7);
-      c.lineTo(x1 + 7, ty - 24);
-      c.lineTo(x1, ty - 24 + 7);
-      c.lineTo(x1 - 7, ty - 24);
+      c.moveTo(x1, ty - 22 - 7);
+      c.lineTo(x1 + 7, ty - 22);
+      c.lineTo(x1, ty - 22 + 7);
+      c.lineTo(x1 - 7, ty - 22);
       c.closePath();
       c.fill();
       c.beginPath();
-      c.moveTo(x2, ty - 24 - 7);
-      c.lineTo(x2 + 7, ty - 24);
-      c.lineTo(x2, ty - 24 + 7);
-      c.lineTo(x2 - 7, ty - 24);
+      c.moveTo(x2, ty - 22 - 7);
+      c.lineTo(x2 + 7, ty - 22);
+      c.lineTo(x2, ty - 22 + 7);
+      c.lineTo(x2 - 7, ty - 22);
       c.closePath();
       c.fill();
     }
@@ -538,6 +582,12 @@ export class Renderer {
       c.fillText(ch, txx, ty);
       txx += c.measureText(ch).width + spacing;
     }
+    // subtitle
+    c.shadowBlur = 0;
+    c.font = FONT_SMALL;
+    c.textAlign = "center";
+    c.fillStyle = `rgba(125,141,181,${0.65 + 0.35 * Math.sin(time / 600)})`;
+    c.fillText("M O D E R N   E D I T I O N", DIM_X / 2, 76);
     c.restore();
 
     // player cards
@@ -555,172 +605,361 @@ export class Renderer {
       c.save();
       c.globalAlpha = togglable ? 1 : 0.72;
       c.shadowColor = col;
-      c.shadowBlur = hover ? 26 : 14;
+      c.shadowBlur = hover ? 30 : 16;
       const cg = c.createLinearGradient(x, y, x, y + h);
-      cg.addColorStop(0, "rgba(16,23,50,0.93)");
-      cg.addColorStop(1, "rgba(6,10,26,0.88)");
+      cg.addColorStop(0, "rgba(18,26,56,0.95)");
+      cg.addColorStop(1, "rgba(7,11,28,0.9)");
       c.fillStyle = cg;
       c.strokeStyle = col;
       c.lineWidth = hover ? 3 : 2;
       c.beginPath();
-      c.roundRect(x, y, l, h, 18);
+      c.roundRect(x, y, l, h, 20);
       c.fill();
       c.shadowBlur = 0;
       c.stroke();
       // colored accent bar on top
-      c.fillStyle = col;
+      const ac = c.createLinearGradient(x, y, x + l, y);
+      ac.addColorStop(0, "rgba(255,255,255,0.02)");
+      ac.addColorStop(0.5, col);
+      ac.addColorStop(1, "rgba(255,255,255,0.02)");
+      c.fillStyle = ac;
       c.beginPath();
-      c.roundRect(x + 14, y + 8, l - 28, 5, 3);
+      c.roundRect(x + 12, y + 7, l - 24, 5, 3);
       c.fill();
-      // name plate
-      c.fillStyle = "rgba(255,255,255,0.06)";
-      c.strokeStyle = col;
-      c.lineWidth = 1.5;
-      c.beginPath();
-      c.roundRect(x + 40, y + 20, l - 80, 60, 12);
-      c.fill();
-      c.stroke();
+      // mini pacman + name
+      this.drawPacIcon(c, x + 64, y + 52, 15, time, 0);
       c.fillStyle = "#ffffff";
       c.font = FONT_BIG;
       c.textAlign = "center";
       c.textBaseline = "middle";
-      c.fillText(p.nome, x + l / 2, y + 52);
+      c.fillText(p.nome, x + l / 2 + 14, y + 52);
+      // status pill
+      const pillW = 150, pillH = 40;
+      const pillX = x + l / 2 - pillW / 2, pillY = y + 92;
+      const human = p.umano === 1;
+      c.fillStyle = human ? "rgba(142,252,255,0.10)" : "rgba(255,196,110,0.10)";
+      c.strokeStyle = human ? "#8efcff" : "#ffc46e";
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.roundRect(pillX, pillY, pillW, pillH, 20);
+      c.fill();
+      c.stroke();
+      c.fillStyle = human ? "#8efcff" : "#ffc46e";
       c.font = FONT_HUD;
-      c.fillStyle = p.umano === 1 ? "#8efcff" : "#ffc46e";
-      c.fillText(p.umano === 1 ? "PLAYER" : "BOT", x + l / 2, y + h / 2 - 20);
-      if (p.umano === 1 && p.comandi < CONTROL_LABELS.length) {
-        c.fillStyle = "#ffffff";
-        c.fillText(CONTROL_LABELS[p.comandi], x + l / 2, y + h / 2 + 22);
+      c.fillText(human ? "PLAYER" : "BOT", x + l / 2, pillY + pillH / 2 + 1);
+      // controls: keycaps for humans, autopilot chip for bots
+      if (human && p.comandi < CONTROL_LABELS.length) {
+        if (p.comandi === 0) {
+          this.drawKeycap(c, "W", x + l / 2, y + 168, 42);
+          this.drawKeycap(c, "A", x + l / 2 - 56, y + 214, 42);
+          this.drawKeycap(c, "S", x + l / 2, y + 214, 42);
+          this.drawKeycap(c, "D", x + l / 2 + 56, y + 214, 42);
+        } else {
+          this.drawKeycap(c, "\u2191", x + l / 2, y + 168, 42);
+          this.drawKeycap(c, "\u2190", x + l / 2 - 56, y + 214, 42);
+          this.drawKeycap(c, "\u2193", x + l / 2, y + 214, 42);
+          this.drawKeycap(c, "\u2192", x + l / 2 + 56, y + 214, 42);
+        }
+      } else {
+        c.fillStyle = "rgba(255,196,110,0.08)";
+        c.strokeStyle = "rgba(255,196,110,0.5)";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.roundRect(x + l / 2 - 62, y + 166, 124, 50, 12);
+        c.fill();
+        c.stroke();
+        c.fillStyle = "#ffc46e";
+        c.font = FONT_SMALL;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText("AUTOPILOT AI", x + l / 2, y + 192);
       }
-      c.fillStyle = "#9fb3d8";
+      // bottom hint with cursor icon
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillStyle = hover ? "#ffffff" : "#9fb3d8";
       c.font = FONT_HUD;
-      c.fillText(togglable ? "Click to change" : "BOT only", x + l / 2, y + h / 2 + 68);
+      const hint = togglable ? "Click to change" : "BOT only";
+      c.fillText(hint, x + l / 2, y + h - 36);
+      if (togglable) {
+        const hw = c.measureText(hint).width;
+        const mx = x + l / 2 - hw / 2 - 28;
+        const my = y + h - 36;
+        c.fillStyle = hover ? "#ffffff" : "#9fb3d8";
+        c.beginPath();
+        c.moveTo(mx, my - 11);
+        c.lineTo(mx, my + 7);
+        c.lineTo(mx + 12, my - 3);
+        c.closePath();
+        c.fill();
+      }
       c.restore();
     }
 
-    // center panel: MODE on the left (arrows ◀ ▶), MAP on the right (arrows ▲ ▼)
+    // center panel: MODE on the left, MAP on the right
     const bx = 520, by = 360, bw = 880, bh = 380;
     const colL = bx + 480; // vertical split between the two columns
     const lcx = bx + 240;  // left column center
     const rcx = colL + 200; // right column center
     c.save();
-    c.fillStyle = "rgba(5,8,24,0.78)";
-    c.strokeStyle = "rgba(160,220,255,0.9)";
+    const pg2 = c.createLinearGradient(bx, by, bx, by + bh);
+    pg2.addColorStop(0, "rgba(12,18,40,0.9)");
+    pg2.addColorStop(1, "rgba(5,8,22,0.9)");
+    c.fillStyle = pg2;
+    c.strokeStyle = "rgba(160,220,255,0.8)";
     c.lineWidth = 2;
     c.shadowColor = "rgba(90,180,255,0.5)";
-    c.shadowBlur = 18;
+    c.shadowBlur = 20;
     c.beginPath();
-    c.roundRect(bx, by, bw, bh, 20);
+    c.roundRect(bx, by, bw, bh, 24);
     c.fill();
     c.shadowBlur = 0;
     c.stroke();
 
     // ---- left column: MODE (change with ◀ ▶) ----
-    c.font = FONT_SMALL;
     c.textAlign = "center";
     c.textBaseline = "alphabetic";
+    c.font = FONT_SMALL;
     c.fillStyle = "#7d8db5";
-    c.fillText("MODE", lcx, by + 34);
+    c.fillText("MODE", lcx, by + 40);
+    this.drawCircleBtn(c, "\u25C0", bx + 82, by + 78, 20);
+    this.drawCircleBtn(c, "\u25B6", colL - 82, by + 78, 20);
     c.font = FONT_BIG;
     c.fillStyle = "#5cff9d";
     c.shadowColor = "rgba(92,255,157,0.8)";
     c.shadowBlur = 14;
-    c.fillText(MOD_NAMES[g.mod], lcx, by + 82);
+    c.fillText(MOD_NAMES[g.mod], lcx, by + 90);
     c.shadowBlur = 0;
     c.font = FONT_SMALL;
     c.fillStyle = "#7d8db5";
-    c.fillText("change mode with \u25C0 \u25B6", lcx, by + 112);
-
-    // description of the selected mode
+    c.fillText("change mode with \u25C0 \u25B6", lcx, by + 116);
+    // description inside an inset box
+    c.fillStyle = "rgba(255,255,255,0.03)";
+    c.strokeStyle = "rgba(120,170,255,0.2)";
+    c.lineWidth = 1;
+    c.beginPath();
+    c.roundRect(bx + 22, by + 134, 436, bh - 158, 14);
+    c.fill();
+    c.stroke();
     c.font = FONT_SMALL;
-    const lines = wrapText(c, MOD_DESCS[g.mod], 430);
+    const lines = wrapText(c, MOD_DESCS[g.mod], 396);
     c.textAlign = "left";
     c.fillStyle = "#cfe9ff";
-    let yy = by + 142;
+    let yy = by + 164;
     for (const ln of lines) {
-      c.fillText(ln, bx + 30, yy);
+      c.fillText(ln, bx + 42, yy);
       yy += ln === "" ? 30 : 23;
     }
 
     // separator
-    c.strokeStyle = "rgba(120,170,255,0.25)";
+    c.strokeStyle = "rgba(120,170,255,0.22)";
     c.beginPath();
-    c.moveTo(colL, by + 24);
-    c.lineTo(colL, by + bh - 24);
+    c.moveTo(colL, by + 26);
+    c.lineTo(colL, by + bh - 26);
     c.stroke();
 
     // ---- right column: MAP (change with ▲ ▼) ----
     c.textAlign = "center";
     c.font = FONT_SMALL;
     c.fillStyle = "#7d8db5";
-    c.fillText("MAP", rcx, by + 34);
+    c.fillText("MAP", rcx, by + 40);
+    this.drawCircleBtn(c, "\u25B2", rcx - 92, by + 78, 20);
+    this.drawCircleBtn(c, "\u25BC", rcx + 92, by + 78, 20);
     c.font = FONT_BIG;
     c.fillStyle = "#5cff9d";
     c.shadowColor = "rgba(92,255,157,0.8)";
     c.shadowBlur = 14;
-    c.fillText(`MAP ${g.map + 1}`, rcx, by + 82);
+    c.fillText(`MAP ${g.map + 1}`, rcx, by + 90);
     c.shadowBlur = 0;
     c.font = FONT_SMALL;
     c.fillStyle = "#7d8db5";
     c.fillText("change map with \u25B2 \u25BC", rcx, by + 116);
-
-    // mini map preview
-    this.drawMiniMap(c, g.map, rcx, by + 140, 9);
+    // framed mini-map
+    this.drawMiniMap(c, g.map, rcx, by + 144, 8);
+    // map progress dots
+    for (let m = 0; m < 5; m++) {
+      const dx = rcx - 44 + m * 22;
+      const active = m === g.map;
+      c.fillStyle = active ? "#5cff9d" : "rgba(125,141,181,0.35)";
+      c.shadowColor = active ? "rgba(92,255,157,0.9)" : "rgba(0,0,0,0)";
+      c.shadowBlur = active ? 8 : 0;
+      c.beginPath();
+      c.arc(dx, by + bh - 24, active ? 5 : 3.5, 0, Math.PI * 2);
+      c.fill();
+      c.shadowBlur = 0;
+    }
     c.restore();
 
     // INFO button
     const ib = INFO_BTN;
     const ibHover = mouse && mouse.x >= ib.x && mouse.x <= ib.x + ib.w && mouse.y >= ib.y && mouse.y <= ib.y + ib.h;
     c.save();
-    c.shadowColor = "rgba(92,255,157,0.7)";
-    c.shadowBlur = ibHover ? 24 : 12;
+    c.shadowColor = "rgba(92,255,157,0.6)";
+    c.shadowBlur = ibHover ? 22 : 10;
     const ibg = c.createLinearGradient(ib.x, ib.y, ib.x, ib.y + ib.h);
-    ibg.addColorStop(0, ibHover ? "rgba(18,66,52,0.95)" : "rgba(12,40,60,0.92)");
-    ibg.addColorStop(1, ibHover ? "rgba(10,44,36,0.95)" : "rgba(7,22,40,0.92)");
+    ibg.addColorStop(0, ibHover ? "rgba(20,70,56,0.95)" : "rgba(14,40,58,0.9)");
+    ibg.addColorStop(1, ibHover ? "rgba(12,48,38,0.95)" : "rgba(8,24,42,0.9)");
     c.fillStyle = ibg;
-    c.strokeStyle = "#5cff9d";
-    c.lineWidth = ibHover ? 3 : 1.5;
+    c.strokeStyle = ibHover ? "#8efcff" : "#5cff9d";
+    c.lineWidth = 1.5;
     c.beginPath();
-    c.roundRect(ib.x, ib.y, ib.w, ib.h, 16);
+    c.roundRect(ib.x, ib.y, ib.w, ib.h, 31);
     c.fill();
     c.shadowBlur = 0;
     c.stroke();
+    c.fillStyle = "rgba(92,255,157,0.15)";
+    c.beginPath();
+    c.arc(ib.x + 32, ib.y + ib.h / 2, 21, 0, Math.PI * 2);
+    c.fill();
     c.fillStyle = "#5cff9d";
-    c.font = FONT_HUD;
+    c.font = '900 26px "Arial",sans-serif';
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText("\u24D8  HOW TO PLAY", ib.x + ib.w / 2, ib.y + ib.h / 2 + 1);
+    c.fillText("\u24D8", ib.x + 32, ib.y + ib.h / 2 + 1);
+    c.font = FONT_HUD;
+    c.fillText("HOW TO PLAY", ib.x + 32 + (ib.w - 32) / 2 + 4, ib.y + ib.h / 2 + 1);
     c.restore();
 
-    // start button: ENTER or click
+    // START button: ENTER or click
     const sb = START_BTN;
     const sbHover = mouse && mouse.x >= sb.x && mouse.x <= sb.x + sb.w && mouse.y >= sb.y && mouse.y <= sb.y + sb.h;
     const pulse = 0.55 + 0.45 * Math.sin(time / 350);
     c.save();
-    c.shadowColor = "rgba(92,255,157,0.8)";
-    c.shadowBlur = sbHover ? 30 : 14 + 8 * pulse;
-    const sbg = c.createLinearGradient(sb.x, sb.y, sb.x, sb.y + sb.h);
-    sbg.addColorStop(0, sbHover ? "rgba(24,90,66,0.96)" : "rgba(14,52,64,0.94)");
-    sbg.addColorStop(1, sbHover ? "rgba(12,56,44,0.96)" : "rgba(8,26,44,0.94)");
-    c.fillStyle = sbg;
-    c.strokeStyle = "#5cff9d";
-    c.lineWidth = sbHover ? 3 : 2;
+    // pulsing outer ring
+    c.strokeStyle = `rgba(92,255,157,${0.2 + 0.25 * pulse})`;
+    c.lineWidth = 3;
     c.beginPath();
-    c.roundRect(sb.x, sb.y, sb.w, sb.h, 18);
+    c.roundRect(sb.x - 9, sb.y - 9, sb.w + 18, sb.h + 18, 26);
+    c.stroke();
+    c.shadowColor = "rgba(92,255,157,0.85)";
+    c.shadowBlur = sbHover ? 34 : 16 + 10 * pulse;
+    const sbg = c.createLinearGradient(sb.x, sb.y, sb.x, sb.y + sb.h);
+    sbg.addColorStop(0, sbHover ? "#2fd68e" : "#1f9e6a");
+    sbg.addColorStop(1, sbHover ? "#168a5c" : "#0f6b45");
+    c.fillStyle = sbg;
+    c.strokeStyle = "#9df7cf";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.roundRect(sb.x, sb.y, sb.w, sb.h, 22);
     c.fill();
     c.shadowBlur = 0;
     c.stroke();
-    c.fillStyle = "#5cff9d";
+    // shine
+    c.fillStyle = "rgba(255,255,255,0.15)";
+    c.beginPath();
+    c.roundRect(sb.x + 10, sb.y + 6, sb.w - 20, sb.h / 2 - 10, 14);
+    c.fill();
+    c.fillStyle = "#06160f";
     c.font = FONT_BIG;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText("\u25B6 START", sb.x + sb.w / 2, sb.y + 30);
+    c.fillText("\u25B6  START", sb.x + sb.w / 2, sb.y + 30);
     c.font = FONT_SMALL;
-    c.fillStyle = "#9fb3d8";
+    c.fillStyle = "#0a2b1d";
     c.fillText("(or press ENTER)", sb.x + sb.w / 2, sb.y + 56);
     c.restore();
 
     if (infoOpen) this.drawInfoOverlay(c, mouse, time);
+  }
+
+  // small pacman icon (used in the menu)
+  drawPacIcon(c, x, y, r, time, angle) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    const open = 0.35 + 0.5 * Math.abs(Math.sin(time / 240));
+    c.shadowColor = "rgba(255,230,80,0.9)";
+    c.shadowBlur = 14;
+    c.fillStyle = "#ffe14d";
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.arc(0, 0, r, open / 2, Math.PI * 2 - open / 2);
+    c.closePath();
+    c.fill();
+    c.shadowBlur = 0;
+    c.fillStyle = "rgba(0,0,0,0.8)";
+    c.beginPath();
+    c.arc(r * 0.15, -r * 0.45, r * 0.14, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  // small ghost icon (used in the menu)
+  drawGhostIcon(c, x, y, r, time) {
+    c.save();
+    c.translate(x, y);
+    c.shadowColor = "rgba(255,60,60,0.9)";
+    c.shadowBlur = 12;
+    c.fillStyle = "rgb(255,64,64)";
+    this.ghostShape(c, 0, 0, r, time);
+    c.fill();
+    c.shadowBlur = 0;
+    for (const side of [-r * 0.32, r * 0.32]) {
+      c.fillStyle = "#ffffff";
+      c.beginPath();
+      c.arc(side, -r * 0.18, r * 0.26, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#2040c8";
+      c.beginPath();
+      c.arc(side + r * 0.08, -r * 0.18, r * 0.12, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  // keyboard keycap with label
+  drawKeycap(c, label, cx, cy, size) {
+    c.save();
+    const r = size / 2;
+    c.shadowColor = "rgba(160,210,255,0.5)";
+    c.shadowBlur = 8;
+    const kg = c.createLinearGradient(cx, cy - r, cx, cy + r);
+    kg.addColorStop(0, "#2a3558");
+    kg.addColorStop(1, "#131a33");
+    c.fillStyle = kg;
+    c.strokeStyle = "rgba(170,215,255,0.65)";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.roundRect(cx - r, cy - r, size, size, 9);
+    c.fill();
+    c.shadowBlur = 0;
+    c.stroke();
+    c.strokeStyle = "rgba(255,255,255,0.18)";
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(cx - r + 6, cy - r + 2);
+    c.lineTo(cx + r - 6, cy - r + 2);
+    c.stroke();
+    c.fillStyle = "#eaf4ff";
+    c.font = `900 ${size * 0.44}px "Arial",sans-serif`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(label, cx, cy + 1);
+    c.restore();
+  }
+
+  // round arrow button
+  drawCircleBtn(c, glyph, cx, cy, r) {
+    c.save();
+    c.shadowColor = "rgba(92,255,157,0.8)";
+    c.shadowBlur = 10;
+    const bg = c.createRadialGradient(cx - r * 0.3, cy - r * 0.4, 2, cx, cy, r);
+    bg.addColorStop(0, "rgba(26,60,72,0.95)");
+    bg.addColorStop(1, "rgba(9,22,40,0.95)");
+    c.fillStyle = bg;
+    c.strokeStyle = "#5cff9d";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.fill();
+    c.shadowBlur = 0;
+    c.stroke();
+    c.fillStyle = "#5cff9d";
+    c.font = `900 ${r}px "Arial",sans-serif`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(glyph, cx, cy + 1);
+    c.restore();
   }
 
   // full-screen help overlay: how to play + superpower effects
