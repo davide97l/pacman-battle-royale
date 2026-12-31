@@ -22,6 +22,24 @@ python3 -m http.server 8000
 
 Press any key to enable audio (required by browsers).
 
+## DEPLOY (Railway)
+
+The repo includes a tiny Node static server (`server.js` + `package.json`).
+
+Dashboard: [railway.app](https://railway.app) → New Project → Deploy from
+GitHub → pick this repo. Railway detects Node.js and runs `npm start`
+automatically. Then Settings → Networking → Generate Domain to get a public
+URL.
+
+CLI:
+
+```bash
+npm i -g @railway/cli
+railway login
+railway init
+railway up
+```
+
 ## CONTROLS
 
 PLAYER1 (YELLOW)
