@@ -22,6 +22,10 @@ python3 -m http.server 8000
 
 Press any key to enable audio (required by browsers).
 
+## PLAY ONLINE
+
+https://davide97l.github.io/pacman-battle-royale/
+
 ## DEPLOY (Railway)
 
 The repo includes a tiny Node static server (`server.js` + `package.json`).
