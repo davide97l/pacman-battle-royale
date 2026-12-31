@@ -32,13 +32,14 @@ body {
 #hint {
   position: absolute;
   left: 50%;
-  bottom: 10px;
+  bottom: 6px;
   transform: translateX(-50%);
+  width: min(96vw, 1250px);
   color: #7d8db5;
-  font: 12px/1.5 "Arial", sans-serif;
+  font: 11.5px/1.5 "Arial", sans-serif;
   text-align: center;
   pointer-events: none;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 #hint b {

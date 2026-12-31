@@ -586,7 +586,7 @@ export class Renderer {
     c.shadowBlur = 0;
     c.font = FONT_SMALL;
     c.textAlign = "center";
-    c.fillStyle = `rgba(125,141,181,${0.65 + 0.35 * Math.sin(time / 600)})`;
+    c.fillStyle = `rgba(157,179,216,${0.7 + 0.3 * Math.sin(time / 600)})`;
     c.fillText("M O D E R N   E D I T I O N", DIM_X / 2, 76);
     c.restore();
 
@@ -626,8 +626,8 @@ export class Renderer {
       c.beginPath();
       c.roundRect(x + 12, y + 7, l - 24, 5, 3);
       c.fill();
-      // mini pacman + name
-      this.drawPacIcon(c, x + 64, y + 52, 15, time, 0);
+      // mini pacman + name (icon in the player's color)
+      this.drawPacIcon(c, x + 64, y + 52, 15, time, 0, p.col);
       c.fillStyle = "#ffffff";
       c.font = FONT_BIG;
       c.textAlign = "center";
@@ -665,7 +665,7 @@ export class Renderer {
         c.strokeStyle = "rgba(255,196,110,0.5)";
         c.lineWidth = 1.5;
         c.beginPath();
-        c.roundRect(x + l / 2 - 62, y + 166, 124, 50, 12);
+        c.roundRect(x + l / 2 - 85, y + 166, 170, 50, 12);
         c.fill();
         c.stroke();
         c.fillStyle = "#ffc46e";
@@ -863,14 +863,14 @@ export class Renderer {
   }
 
   // small pacman icon (used in the menu)
-  drawPacIcon(c, x, y, r, time, angle) {
+  drawPacIcon(c, x, y, r, time, angle, col = [255, 225, 77]) {
     c.save();
     c.translate(x, y);
     c.rotate(angle);
     const open = 0.35 + 0.5 * Math.abs(Math.sin(time / 240));
-    c.shadowColor = "rgba(255,230,80,0.9)";
+    c.shadowColor = rgb(col);
     c.shadowBlur = 14;
-    c.fillStyle = "#ffe14d";
+    c.fillStyle = rgb(col);
     c.beginPath();
     c.moveTo(0, 0);
     c.arc(0, 0, r, open / 2, Math.PI * 2 - open / 2);
