@@ -1,0 +1,46 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: #02030a;
+  overflow: hidden;
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game {
+  width: min(100vw, 177.777vh);
+  height: auto;
+  display: block;
+  background: #04050f;
+  box-shadow: 0 0 80px rgba(40, 140, 255, 0.15);
+  cursor: pointer;
+}
+
+#hint {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  color: #7d8db5;
+  font: 12px/1.5 "Arial", sans-serif;
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+#hint b {
+  color: #b9cbf0;
+}
